@@ -51,6 +51,16 @@
       "matchStrings": ["ifeq \\(\\$\\(BLDENV\\), trixie\\)[\\s\\S]*?FIPS_GOLANG_VERSION = (?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "depNameTemplate": "go",
       "datasourceTemplate": "golang-version"
+    },
+    {
+      "description": "Exact Python pins in Bazel requirement lists",
+      "customType": "regex",
+      "managerFilePatterns": ["/^src/[^/]+/BUILD\\.bazel$/"],
+      "matchStringsStrategy": "recursive",
+      "matchStrings": ["(?:^|\\s)(?:_SOURCE_REQUIRES|requires) = \\[[^\\]]*\\]", "[\"'](?<depName>[A-Za-z0-9][A-Za-z0-9._-]*)==(?<currentValue>[0-9][A-Za-z0-9.!+_-]*)[\"']"],
+      "packageNameTemplate": "{{{replace '[-_.]+' '-' (lowercase depName)}}}",
+      "datasourceTemplate": "pypi",
+      "versioningTemplate": "pep440"
     }
   ],
   "packageRules": [
@@ -70,6 +80,35 @@
       "matchManagers": ["custom.regex"],
       "matchDepNames": ["docker-ce", "containerd.io"],
       "groupName": "docker engine"
+    },
+    {
+      "description": "Use setup.py defaults for Bazel pins",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["src/*/BUILD.bazel"],
+      "matchDatasources": ["pypi"],
+      "constraints": null,
+      "constraintsFiltering": "none",
+      "groupName": null,
+      "separateMajorMinor": true,
+      "separateMinorPatch": true,
+      "enabled": true
+    },
+    {
+      "description": "Group Bazel patch and minor updates with setup.py on master",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["src/*/BUILD.bazel"],
+      "matchDatasources": ["pypi"],
+      "matchJsonata": ["baseBranch = 'master'"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "{{{datasource}}} {{{updateType}}} updates"
+    },
+    {
+      "description": "Only update Bazel pins for security on release branches",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["src/*/BUILD.bazel"],
+      "matchDatasources": ["pypi"],
+      "matchJsonata": ["$contains(baseBranch, /^(20261[12]|20(2[7-9]|[3-9][0-9])(0[1-9]|1[0-2]))$/) and $not(isVulnerabilityAlert = true)"],
+      "enabled": false
     }
   ]
 }
